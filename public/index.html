@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGO Stellar Pay</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px}
+main{max-width:760px;margin:auto}h1{color:#f5c542}label{display:block;margin:12px 0 4px}
+input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #334;background:#141b33;color:#fff;box-sizing:border-box}
+button{background:#f5c542;border:0;padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:14px}
+.card{background:#141b33;border:1px solid #26305a;border-radius:12px;padding:16px;margin:14px 0;word-break:break-all}
+a{color:#8ab4ff}.paid{color:#4ade80}.pending{color:#f5c542}.expired{color:#f87171}
+.lang{float:right;background:#26305a;color:#fff}
+</style></head>
+<body><main>
+<button class="lang" onclick="toggleLang()">عربي / EN</button>
+<h1>⭐ EGO Stellar Pay</h1>
+<p data-en="Non-custodial payment links for merchants on Stellar testnet. You keep your keys; we only verify payments on-chain."
+   data-ar="روابط دفع غير احتجازية للتجار على شبكة Stellar التجريبية. مفاتيحك تبقى عندك؛ نتحقق فقط من الدفع على السلسلة."></p>
+<form id="f">
+<label data-en="Amount (XLM)" data-ar="المبلغ (XLM)"></label>
+<input name="amount" type="number" step="0.0000001" min="0.0000001" required placeholder="10">
+<label data-en="Recipient Stellar address (G...)" data-ar="عنوان المستلم على Stellar ‏(G...)"></label>
+<input name="destination" required placeholder="G...">
+<label data-en="Description (optional)" data-ar="الوصف (اختياري)"></label>
+<input name="description" maxlength="140" placeholder="Order #1001">
+<button data-en="Create payment link" data-ar="إنشاء رابط الدفع"></button>
+</form>
+<div id="out"></div>
+<h2 data-en="Invoices" data-ar="الفواتير"></h2>
+<div id="list"></div>
+</main>
+<script>
+let lang='en';
+function applyLang(){document.querySelectorAll('[data-en]').forEach(e=>e.textContent=e.dataset[lang]);
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';}
+function toggleLang(){lang=lang==='en'?'ar':'en';applyLang();load();}
+async function load(){const inv=await(await fetch('/api/invoices')).json();
+ document.getElementById('list').innerHTML=inv.map(i=>`<div class="card">
+ <b>${i.amount} XLM</b> · <span class="${i.status}">${i.status}</span><br>
+ ${i.description||''}<br>memo: <code>${i.memo}</code><br>
+ <a href="${i.payUrl}">${i.payUrl}</a>
+ ${i.paidTxHash?`<br>tx: <a href="https://stellar.expert/explorer/testnet/tx/${i.paidTxHash}">${i.paidTxHash.slice(0,16)}…</a>`:''}
+ </div>`).join('')||'<p>—</p>';}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();
+ const body=Object.fromEntries(new FormData(e.target));
+ const r=await fetch('/api/invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const i=await r.json();
+ document.getElementById('out').innerHTML=r.ok?`<div class="card">✅ <a href="${i.payUrl}">${i.payUrl}</a></div>`:`<div class="card">⚠️ ${i.error}</div>`;
+ load();};
+applyLang();load();
+</script></body></html>

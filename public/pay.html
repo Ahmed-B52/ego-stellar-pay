@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay — EGO Stellar Pay</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px;text-align:center}
+main{max-width:520px;margin:auto}.amt{font-size:42px;color:#f5c542;font-weight:800}
+.card{background:#141b33;border:1px solid #26305a;border-radius:14px;padding:20px;word-break:break-all}
+img{width:240px;background:#fff;border-radius:12px;padding:8px}
+button{background:#f5c542;border:0;padding:11px 18px;border-radius:8px;font-weight:700;cursor:pointer;margin:8px}
+a{color:#8ab4ff}.paid{color:#4ade80;font-size:22px}
+</style></head>
+<body><main>
+<h1>⭐ EGO Stellar Pay</h1>
+<div class="card" id="box">Loading…</div>
+<button onclick="toggleLang()">عربي / EN</button>
+</main>
+<script>
+const id=location.pathname.split('/').pop();let lang='en',inv=null;
+const T={en:{pay:'Scan with a Stellar wallet, or pay manually:',to:'To',memo:'Memo (required)',check:'I paid — verify',paid:'✅ Paid',exp:'Expired',desc:'Description'},
+ar:{pay:'امسح بمحفظة Stellar، أو ادفع يدوياً:',to:'إلى',memo:'المذكرة Memo (مطلوبة)',check:'دفعت — تحقق',paid:'✅ تم الدفع',exp:'منتهية',desc:'الوصف'}};
+function render(){const t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ if(!inv)return;
+ document.getElementById('box').innerHTML=`
+ <div class="amt">${inv.amount} XLM</div>
+ ${inv.description?`<p>${t.desc}: ${inv.description}</p>`:''}
+ ${inv.status==='paid'?`<p class="paid">${t.paid}</p>
+   <p><a href="https://stellar.expert/explorer/testnet/tx/${inv.paidTxHash}">${inv.paidTxHash}</a></p>`
+ :inv.status==='expired'?`<p>${t.exp}</p>`
+ :`<p>${t.pay}</p><img src="/api/invoices/${id}/qr.svg" alt="QR">
+   <p>${t.to}:<br><code>${inv.destination}</code></p>
+   <p>${t.memo}:<br><code>${inv.memo}</code></p>
+   <p><a href="${inv.stellarUri}">web+stellar:pay</a></p>
+   <button onclick="verify()">${t.check}</button>`}`;}
+function toggleLang(){lang=lang==='en'?'ar':'en';render();}
+async function load(){inv=await(await fetch('/api/invoices/'+id)).json();render();}
+async function verify(){inv=await(await fetch(`/api/invoices/${id}/verify`,{method:'POST'})).json();render();}
+load();setInterval(()=>{if(inv&&inv.status==='pending')verify();},8000);
+</script></body></html>
